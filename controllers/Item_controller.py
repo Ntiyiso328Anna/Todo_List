@@ -5,7 +5,7 @@ user's data. The functions that change something return an error message, or
 None on success.
 """
 from controllers.auth_controller import current_user
-from models import item_model
+from models import item_model, list_model
 
 MAX_TEXT_LENGTH = 200
 
@@ -17,11 +17,14 @@ ERROR_NOT_FOUND = "Item not found"
 
 
 def get_items(list_id):
-    """Return the items of one of the user's lists. Empty if signed out."""
+    """Return owned-list items, with a UI strikethrough flag; empty otherwise."""
     user = current_user()
-    if user is None:
+    if user is None or not list_model.owns_list(user["_id"], list_id):
         return []
-    return item_model.get_items(user["_id"], list_id)
+    return [
+        {**item, "is_done": bool(item.get("done", False))}
+        for item in item_model.get_items(user["_id"], list_id)
+    ]
 
 
 def add_item(list_id, text):
